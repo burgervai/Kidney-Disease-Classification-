@@ -1,0 +1,9 @@
+{
+  "class_names": ["Normal", "Tumor"],
+  "image_size": [224, 224],
+  "backbone": "Legacy VGG16-compatible model",
+  "preprocessing": "rescale_1_255",
+  "decision_threshold": 0.5,
+  "temperature": 1.0,
+  "note": "Fallback metadata for the included model. Running train_advanced.py will replace this with validation metrics and training config."
+}

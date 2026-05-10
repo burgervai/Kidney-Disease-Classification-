@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kidney CT AI Classifier</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: rgba(255,255,255,.08);
+      --panel-strong: rgba(255,255,255,.13);
+      --text: #eef6ff;
+      --muted: #9fb1c9;
+      --accent: #6ee7b7;
+      --accent-2: #60a5fa;
+      --danger: #fb7185;
+      --warning: #fbbf24;
+      --line: rgba(255,255,255,.15);
+      --shadow: 0 24px 70px rgba(0,0,0,.35);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(96,165,250,.35), transparent 32rem),
+        radial-gradient(circle at top right, rgba(110,231,183,.22), transparent 30rem),
+        linear-gradient(135deg, #07111f 0%, #0f172a 52%, #111827 100%);
+    }
+    a { color: inherit; }
+    .shell { width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0 56px; }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.02em; }
+    .brand-icon { width: 42px; height: 42px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #06101f; box-shadow: var(--shadow); }
+    .pill { border: 1px solid var(--line); background: rgba(255,255,255,.07); color: var(--muted); border-radius: 999px; padding: 8px 12px; font-size: 13px; }
+    .hero { display: grid; grid-template-columns: 1.02fr .98fr; gap: 24px; align-items: stretch; }
+    .card { border: 1px solid var(--line); background: var(--panel); border-radius: 28px; box-shadow: var(--shadow); backdrop-filter: blur(18px); }
+    .intro { padding: 34px; position: relative; overflow: hidden; }
+    .intro::after { content: ""; position: absolute; inset: auto -90px -110px auto; width: 260px; height: 260px; background: rgba(110,231,183,.14); border-radius: 999px; filter: blur(10px); }
+    h1 { margin: 0; font-size: clamp(34px, 5vw, 68px); line-height: .95; letter-spacing: -.06em; }
+    .subtitle { margin: 20px 0 0; color: var(--muted); line-height: 1.7; max-width: 62ch; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 28px; }
+    .stat { padding: 16px; border-radius: 20px; background: rgba(255,255,255,.07); border: 1px solid var(--line); }
+    .stat b { display: block; font-size: 24px; }
+    .stat span { color: var(--muted); font-size: 13px; }
+    .uploader { padding: 22px; }
+    .dropzone { min-height: 320px; border: 1.5px dashed rgba(255,255,255,.35); border-radius: 24px; display: grid; place-items: center; text-align: center; padding: 24px; background: rgba(0,0,0,.14); transition: .2s ease; cursor: pointer; overflow: hidden; }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); transform: translateY(-1px); background: rgba(110,231,183,.08); }
+    .dropzone img { max-width: 100%; max-height: 290px; object-fit: contain; border-radius: 18px; display: none; }
+    .empty-icon { width: 80px; height: 80px; margin: 0 auto 14px; border-radius: 26px; display: grid; place-items: center; background: rgba(255,255,255,.09); font-size: 34px; }
+    .drop-text strong { display: block; margin-bottom: 8px; }
+    .drop-text span { color: var(--muted); font-size: 14px; }
+    input[type=file] { display: none; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 16px; }
+    button { border: 0; border-radius: 16px; padding: 14px 16px; color: #07111f; background: var(--accent); font-weight: 800; cursor: pointer; transition: transform .15s ease, opacity .15s ease; }
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    button.secondary { color: var(--text); background: rgba(255,255,255,.1); border: 1px solid var(--line); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+    .panel { padding: 24px; }
+    .panel h2 { margin: 0 0 16px; font-size: 20px; letter-spacing: -.02em; }
+    .result-top { display: flex; justify-content: space-between; gap: 14px; align-items: start; margin-bottom: 18px; }
+    .badge { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 8px 12px; font-weight: 800; }
+    .badge.normal { background: rgba(110,231,183,.14); color: var(--accent); }
+    .badge.tumor { background: rgba(251,113,133,.14); color: var(--danger); }
+    .confidence { font-size: 38px; font-weight: 900; letter-spacing: -.06em; }
+    .muted { color: var(--muted); }
+    .bars { display: grid; gap: 14px; margin-top: 18px; }
+    .bar-row { display: grid; gap: 8px; }
+    .bar-label { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; }
+    .bar { height: 11px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,.09); }
+    .bar > div { height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .7s ease; }
+    .json-box { margin-top: 18px; padding: 14px; border-radius: 16px; background: rgba(0,0,0,.2); color: #d6e4ff; overflow-x: auto; font-size: 12px; border: 1px solid var(--line); }
+    .history { display: grid; gap: 10px; max-height: 420px; overflow: auto; padding-right: 4px; }
+    .history-item { display: grid; grid-template-columns: 54px 1fr auto; gap: 12px; align-items: center; padding: 10px; border-radius: 18px; background: rgba(255,255,255,.07); border: 1px solid var(--line); }
+    .history-item img { width: 54px; height: 54px; object-fit: cover; border-radius: 14px; background: rgba(255,255,255,.08); }
+    .history-title { font-weight: 800; }
+    .history-meta { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .toast { position: fixed; right: 18px; bottom: 18px; max-width: 390px; padding: 14px 16px; border-radius: 18px; background: rgba(15,23,42,.92); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow); transform: translateY(18px); opacity: 0; pointer-events: none; transition: .2s ease; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .fineprint { margin-top: 18px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    @media (max-width: 900px) { .hero, .grid { grid-template-columns: 1fr; } .stats { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <nav class="nav">
+      <div class="brand"><div class="brand-icon">🧬</div><div>Kidney CT AI</div></div>
+      <div class="pill" id="healthPill">Checking backend...</div>
+    </nav>
+
+    <section class="hero">
+      <div class="card intro">
+        <h1>Advanced Kidney Disease Classification</h1>
+        <p class="subtitle">Upload a kidney CT image and get a structured model response with confidence scores, class probabilities, inference latency, persistent history, and backend health monitoring.</p>
+        <div class="stats">
+          <div class="stat"><b id="modelState">--</b><span>model state</span></div>
+          <div class="stat"><b id="totalRuns">0</b><span>recent predictions</span></div>
+          <div class="stat"><b id="latencyStat">--</b><span>last latency</span></div>
+        </div>
+        <p class="fineprint">Educational project only. This app must not be used as medical advice or as a replacement for a qualified clinician.</p>
+      </div>
+
+      <div class="card uploader">
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <div class="drop-text" id="dropText">
+            <div class="empty-icon">📤</div>
+            <strong>Drop CT image here or click to upload</strong>
+            <span>PNG, JPG, JPEG, WEBP · max 10MB</span>
+          </div>
+          <img id="preview" alt="Selected CT preview" />
+        </label>
+        <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" />
+        <div class="actions">
+          <button id="predictBtn" disabled>Predict image</button>
+          <button class="secondary" id="explainBtn" type="button" disabled>Explain AI</button>
+          <button class="secondary" id="resetBtn" type="button">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card panel">
+        <h2>Prediction result</h2>
+        <div id="emptyResult" class="muted">No prediction yet. Upload an image to begin.</div>
+        <div id="resultView" style="display:none;">
+          <div class="result-top">
+            <div>
+              <div id="predictionBadge" class="badge normal">--</div>
+              <p id="description" class="muted"></p>
+            </div>
+            <div style="text-align:right;">
+              <div id="confidence" class="confidence">--</div>
+              <div class="muted">confidence</div>
+            </div>
+          </div>
+          <div class="bars" id="probabilityBars"></div>
+          <div id="uncertaintyBox" class="json-box" style="font-size:13px;"></div>
+          <div id="explanationBox" style="display:none;margin-top:18px;">
+            <div class="muted" style="margin-bottom:8px;">Grad-CAM explanation heatmap</div>
+            <img id="explanationImage" alt="Grad-CAM explanation" style="width:100%;border-radius:18px;border:1px solid var(--line);" />
+          </div>
+          <pre class="json-box" id="jsonOutput"></pre>
+        </div>
+      </div>
+
+      <div class="card panel">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px;">
+          <h2 style="margin:0;">Prediction history</h2>
+          <button class="secondary" id="refreshHistory" style="padding:9px 12px;">Refresh</button>
+        </div>
+        <div id="history" class="history"><div class="muted">No history yet.</div></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+const state = { file: null, lastExplanation: null };
+const els = {
+  fileInput: document.getElementById('fileInput'),
+  dropzone: document.getElementById('dropzone'),
+  dropText: document.getElementById('dropText'),
+  preview: document.getElementById('preview'),
+  predictBtn: document.getElementById('predictBtn'),
+  explainBtn: null,
+  resetBtn: document.getElementById('resetBtn'),
+  toast: document.getElementById('toast'),
+  healthPill: document.getElementById('healthPill'),
+  modelState: document.getElementById('modelState'),
+  totalRuns: document.getElementById('totalRuns'),
+  latencyStat: document.getElementById('latencyStat'),
+  emptyResult: document.getElementById('emptyResult'),
+  resultView: document.getElementById('resultView'),
+  predictionBadge: document.getElementById('predictionBadge'),
+  description: document.getElementById('description'),
+  confidence: document.getElementById('confidence'),
+  probabilityBars: document.getElementById('probabilityBars'),
+  uncertaintyBox: document.getElementById('uncertaintyBox'),
+  explanationBox: document.getElementById('explanationBox'),
+  explanationImage: document.getElementById('explanationImage'),
+  jsonOutput: document.getElementById('jsonOutput'),
+  history: document.getElementById('history'),
+  refreshHistory: document.getElementById('refreshHistory')
+};
+els.explainBtn = document.getElementById('explainBtn');
+
+function toast(message) {
+  els.toast.textContent = message;
+  els.toast.classList.add('show');
+  setTimeout(() => els.toast.classList.remove('show'), 3200);
+}
+
+function setFile(file) {
+  if (!file) return;
+  if (!file.type.startsWith('image/')) return toast('Please choose an image file.');
+  if (file.size > 10 * 1024 * 1024) return toast('Image is larger than 10MB.');
+  state.file = file;
+  const url = URL.createObjectURL(file);
+  els.preview.src = url;
+  els.preview.style.display = 'block';
+  els.dropText.style.display = 'none';
+  els.predictBtn.disabled = false;
+  els.explainBtn.disabled = false;
+}
+
+function reset() {
+  state.file = null;
+  els.fileInput.value = '';
+  els.preview.removeAttribute('src');
+  els.preview.style.display = 'none';
+  els.dropText.style.display = 'block';
+  els.predictBtn.disabled = true;
+  els.explainBtn.disabled = true;
+  els.explanationBox.style.display = 'none';
+}
+
+
+async function getJSON(url, options = {}) {
+  const response = await fetch(url, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.ok === false) throw new Error(data.error || `Request failed (${response.status})`);
+  return data;
+}
+
+async function checkHealth() {
+  try {
+    const data = await getJSON('/api/health');
+    els.healthPill.textContent = data.model_exists ? 'Backend online · model found' : 'Backend online · model missing';
+    els.modelState.textContent = data.model_loaded ? 'Loaded' : (data.model_exists ? 'Ready' : 'Missing');
+  } catch (err) {
+    els.healthPill.textContent = 'Backend offline';
+    els.modelState.textContent = 'Error';
+  }
+}
+
+async function predict() {
+  if (!state.file) return;
+  els.predictBtn.disabled = true;
+  els.predictBtn.textContent = 'Analyzing...';
+  try {
+    const form = new FormData();
+    form.append('file', state.file);
+    const data = await getJSON('/api/predict', { method: 'POST', body: form });
+    renderPrediction(data);
+    await loadHistory();
+    await checkHealth();
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    els.predictBtn.disabled = false;
+  els.explainBtn.disabled = false;
+    els.predictBtn.textContent = 'Predict image';
+  }
+}
+
+function renderPrediction(data) {
+  els.emptyResult.style.display = 'none';
+  els.resultView.style.display = 'block';
+  const isTumor = String(data.prediction).toLowerCase() === 'tumor';
+  els.predictionBadge.className = `badge ${isTumor ? 'tumor' : 'normal'}`;
+  els.predictionBadge.textContent = isTumor ? '⚠ Tumor detected' : '✓ Normal';
+  els.description.textContent = data.description || data.disclaimer;
+  els.confidence.textContent = `${Math.round((data.confidence || 0) * 100)}%`;
+  els.latencyStat.textContent = `${data.latency_ms} ms`;
+  els.probabilityBars.innerHTML = '';
+  Object.entries(data.probabilities || {}).forEach(([label, value]) => {
+    const pct = Math.round(value * 100);
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.innerHTML = `<div class="bar-label"><span>${label}</span><b>${pct}%</b></div><div class="bar"><div style="width:${pct}%"></div></div>`;
+    els.probabilityBars.appendChild(row);
+  });
+  const u = data.uncertainty || {};
+  els.uncertaintyBox.textContent = `Uncertainty: ${u.risk_level || 'unknown'} · entropy ${(u.entropy ?? 0).toFixed(3)} · margin ${(u.margin ?? 0).toFixed(3)}`;
+  els.jsonOutput.textContent = JSON.stringify(data, null, 2);
+}
+
+async function explain() {
+  if (!state.file) return;
+  els.explainBtn.disabled = true;
+  els.explainBtn.textContent = 'Explaining...';
+  try {
+    const form = new FormData();
+    form.append('file', state.file);
+    const data = await getJSON('/api/explain', { method: 'POST', body: form });
+    els.explanationImage.src = data.overlay;
+    els.explanationBox.style.display = 'block';
+    state.lastExplanation = data;
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    els.explainBtn.disabled = false;
+    els.explainBtn.textContent = 'Explain AI';
+  }
+}
+
+async function loadHistory() {
+  try {
+    const data = await getJSON('/api/history?limit=20');
+    els.totalRuns.textContent = data.count;
+    if (!data.items.length) {
+      els.history.innerHTML = '<div class="muted">No history yet.</div>';
+      return;
+    }
+    els.history.innerHTML = '';
+    data.items.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'history-item';
+      const pct = Math.round((item.confidence || 0) * 100);
+      div.innerHTML = `
+        <img src="${item.url}" alt="${item.predicted_class}">
+        <div>
+          <div class="history-title">${item.predicted_class} · ${pct}%</div>
+          <div class="history-meta">${new Date(item.created_at).toLocaleString()} · ${item.latency_ms || '--'} ms</div>
+        </div>
+        <div class="pill">#${item.id}</div>`;
+      els.history.appendChild(div);
+    });
+  } catch (err) {
+    els.history.innerHTML = `<div class="muted">${err.message}</div>`;
+  }
+}
+
+els.fileInput.addEventListener('change', e => setFile(e.target.files[0]));
+els.resetBtn.addEventListener('click', reset);
+els.predictBtn.addEventListener('click', predict);
+els.explainBtn.addEventListener('click', explain);
+els.refreshHistory.addEventListener('click', loadHistory);
+['dragenter','dragover'].forEach(evt => els.dropzone.addEventListener(evt, e => { e.preventDefault(); els.dropzone.classList.add('dragover'); }));
+['dragleave','drop'].forEach(evt => els.dropzone.addEventListener(evt, e => { e.preventDefault(); els.dropzone.classList.remove('dragover'); }));
+els.dropzone.addEventListener('drop', e => setFile(e.dataTransfer.files[0]));
+
+checkHealth();
+loadHistory();
+</script>
+</body>
+</html>
